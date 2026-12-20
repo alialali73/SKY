@@ -1,0 +1,33 @@
+name: Review Earth data
+on:
+  schedule:
+    - cron: '31 9 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sky-earth-review
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            sky_r2/updates/v1
+            tools/sky_earth
+      - id: review
+        run: python3 tools/sky_earth/monitor.py
+      - if: steps.review.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: earth-candidate
+          path: ${{ runner.temp }}/sky-candidate/
+          if-no-files-found: error
+          retention-days: 14
